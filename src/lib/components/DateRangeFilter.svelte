@@ -49,8 +49,17 @@
     forceCustom ? 'custom' : isAllMonths ? 'all' : (monthForRange($range) ?? 'custom')
   );
   const isCustom = $derived(selectedMonth === 'custom');
+
+  function calendarMonthEnd(month: string): string {
+    const [year, monthNumber] = month.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    return `${month}-${String(lastDay).padStart(2, '0')}`;
+  }
+
   const isCurrentPartial = $derived(
-    $range.from.slice(0, 7) === CURRENT_MONTH && $range.to === DATA_MAX
+    $range.from.slice(0, 7) === CURRENT_MONTH &&
+      $range.to === DATA_MAX &&
+      DATA_MAX !== calendarMonthEnd(CURRENT_MONTH)
   );
   const allMonthsLabel = $derived.by(() => {
     const latest = monthOptions[0]?.label.replace(' (berjalan)', '') ?? 'terbaru';

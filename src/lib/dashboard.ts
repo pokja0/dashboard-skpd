@@ -20,7 +20,7 @@ export interface Range {
 
 export const DATA_MIN = dataset.meta.periodStart;
 export const DATA_MAX = dataset.meta.periodEnd;
-export const RANGE_STORAGE_KEY = 'dashboard-range-v3';
+export const RANGE_STORAGE_KEY = 'dashboard-range-v4';
 
 export const CURRENT_MONTH = DATA_MAX.slice(0, 7);
 export const DEFAULT_MONTH = CURRENT_MONTH;

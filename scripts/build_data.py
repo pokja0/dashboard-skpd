@@ -604,9 +604,46 @@ audit = {
     'travelRows': len(trav),
 }
 
+# ---------------- period ----------------
+period_dates = []
+for r in att:
+    d = dparse(r[0])
+    if d: period_dates.append(d)
+for r in disp:
+    d = dparse(r[8])
+    if d: period_dates.append(d)
+for r in trav:
+    for col in (22, 23):
+        d = dparse(r[col])
+        if d: period_dates.append(d)
+
+if not period_dates:
+    raise SystemExit('Tidak ada tanggal valid pada data.')
+
+PERIOD_START = min(period_dates)
+PERIOD_END = max(period_dates)
+
+MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
+MONTHS_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']
+MONTHS = []
+cursor = datetime(PERIOD_START.year, PERIOD_START.month, 1)
+while cursor <= datetime(PERIOD_END.year, PERIOD_END.month, 1):
+    MONTHS.append(cursor.strftime('%Y-%m'))
+    cursor = datetime(cursor.year + (1 if cursor.month == 12 else 0), 1 if cursor.month == 12 else cursor.month + 1, 1)
+MONTH_LABELS = [MONTHS_SHORT[int(m[5:7]) - 1] for m in MONTHS]
+
+if PERIOD_START.year == PERIOD_END.year:
+    if PERIOD_START.month == PERIOD_END.month:
+        PERIOD_LABEL = f'{MONTHS_ID[PERIOD_START.month - 1]} {PERIOD_START.year}'
+    else:
+        PERIOD_LABEL = f'{MONTHS_ID[PERIOD_START.month - 1]}–{MONTHS_ID[PERIOD_END.month - 1]} {PERIOD_START.year}'
+else:
+    PERIOD_LABEL = (
+        f'{MONTHS_ID[PERIOD_START.month - 1]} {PERIOD_START.year}–'
+        f'{MONTHS_ID[PERIOD_END.month - 1]} {PERIOD_END.year}'
+    )
+
 # ---------------- assemble ----------------
-MONTHS = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11']
-MONTH_LABELS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov']
 
 # global monthly
 g_att = {m: {'month': m, 'meetings': 0, 'records': 0, 'present': 0} for m in MONTHS}
@@ -757,10 +794,10 @@ payload = {
     'meta': {
         'title': 'Rekap Kepala Perangkat Daerah 2026',
         'subtitle': 'Kehadiran rapat, penyelesaian disposisi, dan perjalanan dinas',
-        'periodLabel': 'Januari–Oktober 2026',
-        'periodStart': '2026-01-02',
-        'periodEnd': '2026-11-03',
-        'generatedAt': '2026-11-04',
+        'periodLabel': PERIOD_LABEL,
+        'periodStart': PERIOD_START.date().isoformat(),
+        'periodEnd': PERIOD_END.date().isoformat(),
+        'generatedAt': datetime.now().date().isoformat(),
         'source': 'Rekap Tim Staf Sekda',
         'sourceUrl': 'https://docs.google.com/spreadsheets/d/1Ryi-NH8Bb1PB3E0ejlTvf3_YDNzsOb7WL0mY8cSpCvo/edit?gid=874698858#gid=874698858',
         'months': MONTHS,
@@ -807,6 +844,7 @@ with open(OUT, 'w', encoding='utf-8') as f:
 print(f'Written : {OUT}')
 print(f'Units   : {len(units)}')
 print(f'Meetings: {len(meetings)}')
+print(f'Period  : {PERIOD_START.date()} s.d. {PERIOD_END.date()}')
 print(f'Attendance: {att_total} records, {att_present} present ({payload["summary"]["attendance"]["pct"]}%)')
 print(f'Disposition: {disp_total} letters, {disp_done} done, {disp_total - disp_done} pending')
 print(f'Travel   : {trav_total} trips, {trav_days} days')
