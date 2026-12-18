@@ -20,10 +20,9 @@ export interface Range {
 
 export const DATA_MIN = dataset.meta.periodStart;
 export const DATA_MAX = dataset.meta.periodEnd;
-export const RANGE_STORAGE_KEY = 'dashboard-range-v4';
+export const RANGE_STORAGE_KEY = 'dashboard-range-v5';
 
 export const CURRENT_MONTH = DATA_MAX.slice(0, 7);
-export const DEFAULT_MONTH = CURRENT_MONTH;
 
 export function rangeForMonth(month: string): Range {
   const [year, monthNumber] = month.split('-').map(Number);
@@ -42,8 +41,10 @@ export function monthForRange(value: Range): string | null {
   return null;
 }
 
-export const defaultRange: Range = rangeForMonth(DEFAULT_MONTH);
 export const fullRange: Range = { from: DATA_MIN, to: DATA_MAX };
+// Default menampilkan seluruh periode agar disposisi dari bulan sebelumnya
+// tidak tersembunyi saat data bulan berjalan belum lengkap.
+export const defaultRange: Range = { ...fullRange };
 
 export const range = writable<Range>({ ...defaultRange });
 

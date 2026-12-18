@@ -53,9 +53,9 @@
   </p>
   <p>
     Data tersedia dari <strong>{availableLabel}</strong>. Ringkasan memakai seluruh periode data.
-    Halaman Daftar dan Detail memakai periode penilaian bulanan; default-nya bulan terkini, dengan
-    pilihan bulan berurutan mundur sampai Januari. Pilih <strong>Rentang khusus</strong> bila perlu
-    menentukan tanggal awal dan akhir sendiri.
+    Halaman Daftar dan Detail default-nya juga menampilkan semua bulan, dengan pilihan bulan
+    berurutan mundur sampai Januari. Pilih <strong>Rentang khusus</strong> bila perlu menentukan
+    tanggal awal dan akhir sendiri.
   </p>
 
   <h2>Indikator</h2>

@@ -8,7 +8,7 @@ Sulawesi Barat. Sumber data: **Rekap Tim Staf Sekda**.
 - **Ringkasan** — tiga indikator utama, tren bulanan, prioritas tindak lanjut, tujuan
   perjalanan dinas, dan peringkat Perangkat Daerah.
 - **Daftar Perangkat Daerah** - pencarian, filter kelompok, filter periode bulanan
-  (default bulan terkini, pilihan mundur sampai Januari, atau rentang khusus), nomor urut,
+  (default semua bulan, pilihan mundur sampai Januari, atau rentang khusus), nomor urut,
   pengurutan per kategori, serta unduhan PDF dan XLSX.
 - **Detail unit** — komposisi kehadiran, tren bulanan, grafik tujuan perjalanan,
   daftar lengkap disposisi, perjalanan, dan kehadiran, serta unduhan PDF dan XLSX.
