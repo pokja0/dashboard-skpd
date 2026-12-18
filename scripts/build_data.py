@@ -424,8 +424,8 @@ for r in disp:
         c['total'] += 1
         if st == 'Selesai': c['done'] += 1
         else: c['pending'] += 1
-        if d:
-            m = disp_months[uid][ikey(d)]
+        if due:
+            m = disp_months[uid][ikey(due)]
             m['total'] += 1
             m.setdefault('done', 0)
             m.setdefault('pending', 0)
@@ -622,7 +622,7 @@ for r in att:
     d = dparse(r[0])
     if d: period_dates.append(d)
 for r in disp:
-    d = dparse(r[8])
+    d = dparse(r[13])  # periode disposisi mengikuti kolom Tenggat Waktu
     if d: period_dates.append(d)
 for r in trav:
     for col in (22, 23):
@@ -672,11 +672,11 @@ for r in att:
 g_disp = {m: {'month': m, 'total': 0, 'done': 0, 'pending': 0} for m in MONTHS}
 disp_skipped = Counter()
 for r in disp:
-    # only mapped records
+    # only mapped records; bulan mengikuti Tenggat Waktu
     target = r[7].strip(); uids = map_units(target)
-    d = dparse(r[8])
+    d = dparse(r[13])
     if not uids or not d:
-        disp_skipped[(target, r[8].strip(), bool(uids), bool(d))] += 1
+        disp_skipped[(target, r[13].strip(), bool(uids), bool(d))] += 1
         continue
     for _ in uids:
         g = g_disp[ikey(d)]

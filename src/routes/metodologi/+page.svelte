@@ -71,7 +71,8 @@
     <article class="method-card">
       <h3>Penyelesaian disposisi</h3>
       <p>
-        Jumlah surat disposisi yang ditujukan ke unit. Persentase = status Selesai ÷ total surat
+        Jumlah surat disposisi yang ditujukan ke unit. Periode dan bulan disposisi mengikuti kolom
+        <strong>Tenggat Waktu</strong> pada spreadsheet. Persentase = status Selesai ÷ total surat
         unit.
       </p>
     </article>

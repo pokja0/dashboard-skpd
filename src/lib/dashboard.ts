@@ -219,16 +219,17 @@ export function buildDashboard(from: string, to: string): Dashboard {
   const globalMeetingsByMonth = new Map<string, Set<number>>();
   months.forEach(({ month }) => globalMeetingsByMonth.set(month, new Set()));
   const allAttendance: Array<{ d: string; status: AttendanceStatus; m: number }> = [];
-  const allDispositions: Array<{ d: string; status: string }> = [];
+  const allDispositions: Array<{ due: string; status: string }> = [];
   const allTravel: Array<{ d: string; days: number; kind: string; dest: string }> = [];
 
   const units = baseUnits.map((base) => {
     const attendance = base.records.attendance
       .filter((record) => inRange(record.d, safeFrom, safeTo))
       .sort((a, b) => b.d.localeCompare(a.d));
+    // Periode disposisi mengikuti kolom Tenggat Waktu.
     const dispositions = base.records.dispositions
-      .filter((record) => inRange(record.d, safeFrom, safeTo))
-      .sort((a, b) => b.d.localeCompare(a.d));
+      .filter((record) => inRange(record.due, safeFrom, safeTo))
+      .sort((a, b) => b.due.localeCompare(a.due) || b.d.localeCompare(a.d));
     const travel = base.records.travel
       .filter((record) => inRange(record.d, safeFrom, safeTo))
       .sort((a, b) => b.d.localeCompare(a.d));
@@ -270,7 +271,7 @@ export function buildDashboard(from: string, to: string): Dashboard {
         } satisfies MonthPoint;
       }),
       disposition: months.map(({ month }) => {
-        const records = dispositions.filter((record) => record.d.slice(0, 7) === month);
+        const records = dispositions.filter((record) => record.due.slice(0, 7) === month);
         const done = records.filter((record) => record.status === 'Selesai').length;
         return {
           month,
@@ -381,7 +382,7 @@ export function buildDashboard(from: string, to: string): Dashboard {
       } satisfies MonthPoint;
     }),
     disposition: months.map(({ month }) => {
-      const records = allDispositions.filter((record) => record.d.slice(0, 7) === month);
+      const records = allDispositions.filter((record) => record.due.slice(0, 7) === month);
       const monthDone = records.filter((record) => record.status === 'Selesai').length;
       return {
         month,
