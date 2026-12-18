@@ -124,6 +124,19 @@ def map_unit(text):
             return uid
     return None
 
+def map_units(text):
+    """Kembalikan semua unit SKPD yang disebut pada kolom Tujuan."""
+    uids = []
+    for part in re.split(r'[,/]', text or ''):
+        uid = map_unit(part)
+        if uid and uid not in uids:
+            uids.append(uid)
+    if not uids:
+        uid = map_unit(text)
+        if uid:
+            uids.append(uid)
+    return uids
+
 # head-name aliases (normalized, token-based fallback)
 HEAD_ALIASES = [
     ('bpkad', ['mohammadalichandra', 'ali chandra']),
@@ -393,12 +406,8 @@ disp_excluded_rows = []
 for r in disp:
     row_no = disp_rownums.get(id(r), 0)
     target = r[7].strip()
-    uid = None
-    for part in re.split(r'[,/]', target):
-        uid = map_unit(part)
-        if uid: break
-    if not uid: uid = map_unit(target)
-    if not uid:
+    uids = map_units(target)
+    if not uids:
         disp_excluded[target] += 1
         disp_excluded_rows.append({
             'row': row_no,
@@ -408,25 +417,28 @@ for r in disp:
         })
         continue
     st = r[14].strip()
-    c = disp_unit[uid]
-    c['total'] += 1
-    if st == 'Selesai': c['done'] += 1
-    else: c['pending'] += 1
     d = dparse(r[8])
-    if d:
-        m = disp_months[uid][ikey(d)]
-        m['total'] += 1
-        m['done' if st == 'Selesai' else 'pending'] += 1
     due = dparse(r[13])
-    disp_items[uid].append({
-        'date': r[8].strip(), 'sender': r[9].strip(), 'subject': r[10].strip(),
-        'due': r[13].strip(), 'status': st, 'progress': r[12].strip(),
-        'target': target,
-    })
-    disp_records[uid].append({
-        'd': iso(d), 'sender': r[9].strip(), 'subject': r[10].strip(),
-        'due': iso(due), 'status': st, 'progress': r[12].strip(),
-    })
+    for uid in uids:
+        c = disp_unit[uid]
+        c['total'] += 1
+        if st == 'Selesai': c['done'] += 1
+        else: c['pending'] += 1
+        if d:
+            m = disp_months[uid][ikey(d)]
+            m['total'] += 1
+            m.setdefault('done', 0)
+            m.setdefault('pending', 0)
+            m['done' if st == 'Selesai' else 'pending'] += 1
+        disp_items[uid].append({
+            'date': r[8].strip(), 'sender': r[9].strip(), 'subject': r[10].strip(),
+            'due': r[13].strip(), 'status': st, 'progress': r[12].strip(),
+            'target': target,
+        })
+        disp_records[uid].append({
+            'd': iso(d), 'sender': r[9].strip(), 'subject': r[10].strip(),
+            'due': iso(due), 'status': st, 'progress': r[12].strip(),
+        })
 
 # ---------------- travel ----------------
 trav_raw = list(enumerate([r for r in data if r[22].strip()], start=2))
@@ -661,20 +673,16 @@ g_disp = {m: {'month': m, 'total': 0, 'done': 0, 'pending': 0} for m in MONTHS}
 disp_skipped = Counter()
 for r in disp:
     # only mapped records
-    target = r[7].strip(); uid = None
-    for part in re.split(r'[,/]', target):
-        uid = map_unit(part)
-        if uid: break
-    if not uid:
-        uid = map_unit(target)
+    target = r[7].strip(); uids = map_units(target)
     d = dparse(r[8])
-    if not uid or not d:
-        disp_skipped[(target, r[8].strip(), bool(uid), bool(d))] += 1
+    if not uids or not d:
+        disp_skipped[(target, r[8].strip(), bool(uids), bool(d))] += 1
         continue
-    g = g_disp[ikey(d)]
-    g['total'] += 1
-    if r[14].strip() == 'Selesai': g['done'] += 1
-    else: g['pending'] += 1
+    for _ in uids:
+        g = g_disp[ikey(d)]
+        g['total'] += 1
+        if r[14].strip() == 'Selesai': g['done'] += 1
+        else: g['pending'] += 1
 
 g_trav = {m: {'month': m, 'total': 0, 'days': 0, 'inside': 0, 'outside': 0} for m in MONTHS}
 for r in trav:
@@ -778,12 +786,8 @@ for uid, short, full, head, group in UNITS:
 
 senders = Counter()
 for r in disp:
-    target = r[7].strip(); uid = None
-    for part in re.split(r'[,/]', target):
-        uid = map_unit(part)
-        if uid: break
-    if not uid: uid = map_unit(target)
-    if uid and r[9].strip(): senders[canon_sender(r[9])] += 1
+    target = r[7].strip(); uids = map_units(target)
+    if uids and r[9].strip(): senders[canon_sender(r[9])] += 1
 
 # insights
 pending_units = sorted([u for u in units if u['disposition']['pending'] > 0], key=lambda u: -u['disposition']['pending'])
