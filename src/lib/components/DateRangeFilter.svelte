@@ -4,10 +4,9 @@
   import Icon from '#lib/components/Icon.svelte';
   import {
     availableLabel,
-    CURRENT_MONTH,
+    currentMonth,
     dashboard,
-    DATA_MAX,
-    DATA_MIN,
+    dataBounds,
     fullRange,
     monthForRange,
     monthOptions,
@@ -29,10 +28,11 @@
         const parsed = JSON.parse(saved) as { from?: string; to?: string };
         if (parsed.from && parsed.to) {
           setRange(parsed.from, parsed.to);
-          const savedRange = { from: parsed.from, to: parsed.to };
+          const currentRange = get(range);
+          const full = get(fullRange);
           const isFullRange =
-            savedRange.from === fullRange.from && savedRange.to === fullRange.to;
-          forceCustom = !isFullRange && monthForRange(savedRange) === null;
+            currentRange.from === full.from && currentRange.to === full.to;
+          forceCustom = !isFullRange && monthForRange(currentRange) === null;
         }
       } catch {
         // ignore invalid stored value
@@ -43,7 +43,7 @@
   });
 
   const isAllMonths = $derived(
-    $range.from === fullRange.from && $range.to === fullRange.to
+    $range.from === $fullRange.from && $range.to === $fullRange.to
   );
   const selectedMonth = $derived(
     forceCustom ? 'custom' : isAllMonths ? 'all' : (monthForRange($range) ?? 'custom')
@@ -57,13 +57,13 @@
   }
 
   const isCurrentPartial = $derived(
-    $range.from.slice(0, 7) === CURRENT_MONTH &&
-      $range.to === DATA_MAX &&
-      DATA_MAX !== calendarMonthEnd(CURRENT_MONTH)
+    $range.from.slice(0, 7) === $currentMonth &&
+      $range.to === $dataBounds.max &&
+      $dataBounds.max !== calendarMonthEnd($currentMonth)
   );
   const allMonthsLabel = $derived.by(() => {
-    const latest = monthOptions[0]?.label.replace(' (berjalan)', '') ?? 'terbaru';
-    const earliest = monthOptions[monthOptions.length - 1]?.label.split(' ')[0] ?? 'Januari';
+    const latest = $monthOptions[0]?.label.replace(' (berjalan)', '') ?? 'terbaru';
+    const earliest = $monthOptions[$monthOptions.length - 1]?.label.split(' ')[0] ?? 'Januari';
     return `Semua bulan (${earliest}–${latest})`;
   });
 
@@ -112,7 +112,7 @@
     <label class="range-field">
       <span>Bulan</span>
       <select value={selectedMonth} onchange={onMonthChange} aria-label="Pilih bulan penilaian">
-        {#each monthOptions as option}
+        {#each $monthOptions as option}
           <option value={option.value}>{option.label}</option>
         {/each}
         <option value="all">{allMonthsLabel}</option>
@@ -125,8 +125,8 @@
         <span>Mulai</span>
         <input
           type="date"
-          min={DATA_MIN}
-          max={DATA_MAX}
+          min={$dataBounds.min}
+          max={$dataBounds.max}
           value={$range.from}
           onchange={onFromChange}
         />
@@ -136,8 +136,8 @@
         <span>Selesai</span>
         <input
           type="date"
-          min={DATA_MIN}
-          max={DATA_MAX}
+          min={$dataBounds.min}
+          max={$dataBounds.max}
           value={$range.to}
           onchange={onToChange}
         />
@@ -145,5 +145,5 @@
     {/if}
   </div>
 
-  <span class="range-available">Data tersedia {availableLabel}</span>
+  <span class="range-available">Data tersedia {$availableLabel}</span>
 </section>

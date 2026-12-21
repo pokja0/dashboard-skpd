@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
 import rawCsv from '../../../data/rekap-tim-staf-sekda.csv?raw';
+import { fetchSheetCsv } from './sheet-data';
 
 export interface RawRow {
   row: number;
@@ -11,8 +12,6 @@ interface RawData {
   header: string[];
   rows: RawRow[];
 }
-
-let cache: RawData | null = null;
 
 function csvText(): string {
   if (process.env.REKAP_CSV) {
@@ -25,23 +24,27 @@ function csvText(): string {
   return rawCsv;
 }
 
-export function getRawCsv(): string {
-  return csvText();
+export async function getRawCsv(): Promise<string> {
+  try {
+    return await fetchSheetCsv();
+  } catch (error) {
+    console.error('[raw] Gagal membaca Google Sheet, memakai CSV cadangan:', error);
+    return csvText();
+  }
 }
 
-export function getRawData(): RawData {
-  if (cache) return cache;
-
-  const parsed = parse(csvText(), {
+export async function getRawData(): Promise<RawData> {
+  const text = await getRawCsv();
+  const parsed = parse(text, {
     columns: false,
     skip_empty_lines: true,
-    relax_column_count: true
+    relax_column_count: true,
+    bom: true
   }) as string[][];
 
   const [header, ...rows] = parsed;
-  cache = {
+  return {
     header,
     rows: rows.map((cells, index) => ({ row: index + 2, cells }))
   };
-  return cache;
 }

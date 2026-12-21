@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PageProps } from './$types';
   import {
-    dataset,
+    datasetStore,
     statusColors,
     statusLabels,
     statusOrder,
@@ -19,6 +19,7 @@
   import { downloadUnitPdf, downloadUnitXlsx } from '#lib/export';
 
   let { data }: PageProps = $props();
+  const dataset = $derived($datasetStore);
 
   const unit = $derived(
     $dashboard.units.find((item) => item.id === data.unit.id) ?? $dashboard.units[0]

@@ -1,12 +1,19 @@
 <script lang="ts">
   import '../app.css';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import Icon from '#lib/components/Icon.svelte';
+  import { setDataset } from '#lib/data';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
+
+  // Hidrasi data live dari server sebelum halaman turunan dirender.
+  setDataset(untrack(() => data.dataset));
+  $effect(() => {
+    if (data.dataset) setDataset(data.dataset);
+  });
 
   const user = $derived(data.user);
 

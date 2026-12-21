@@ -1,9 +1,8 @@
 import { derived, get, writable } from 'svelte/store';
 import {
-  dataset,
+  datasetStore,
   presentStatuses,
   statusOrder,
-  units as baseUnits,
   type AttendanceStatus,
   type DashboardUnit,
   type Dataset,
@@ -18,43 +17,69 @@ export interface Range {
   to: string;
 }
 
-export const DATA_MIN = dataset.meta.periodStart;
-export const DATA_MAX = dataset.meta.periodEnd;
 export const RANGE_STORAGE_KEY = 'dashboard-range-v5';
 
-export const CURRENT_MONTH = DATA_MAX.slice(0, 7);
+export function currentDataset(): Dataset {
+  return get(datasetStore);
+}
+
+function datasetFullRange(source: Dataset): Range {
+  return { from: source.meta.periodStart, to: source.meta.periodEnd };
+}
 
 export function rangeForMonth(month: string): Range {
+  const source = currentDataset();
   const [year, monthNumber] = month.split('-').map(Number);
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   return {
-    from: clampDate(`${month}-01`),
-    to: clampDate(`${month}-${String(lastDay).padStart(2, '0')}`)
+    from: clampDateFor(source, `${month}-01`),
+    to: clampDateFor(source, `${month}-${String(lastDay).padStart(2, '0')}`)
   };
 }
 
 export function monthForRange(value: Range): string | null {
-  for (const month of dataset.meta.months) {
+  const source = currentDataset();
+  for (const month of source.meta.months) {
     const bounds = rangeForMonth(month);
     if (bounds.from === value.from && bounds.to === value.to) return month;
   }
   return null;
 }
 
-export const fullRange: Range = { from: DATA_MIN, to: DATA_MAX };
-// Default menampilkan seluruh periode agar disposisi dari bulan sebelumnya
-// tidak tersembunyi saat data bulan berjalan belum lengkap.
-export const defaultRange: Range = { ...fullRange };
+export const fullRange = derived(datasetStore, (source) => datasetFullRange(source));
+export const dataBounds = derived(datasetStore, (source) => ({
+  min: source.meta.periodStart,
+  max: source.meta.periodEnd
+}));
+export const currentMonth = derived(datasetStore, (source) => source.meta.periodEnd.slice(0, 7));
 
-export const range = writable<Range>({ ...defaultRange });
+export const range = writable<Range>(datasetFullRange(get(datasetStore)));
 
-export const monthOptions = [...dataset.meta.months].reverse().map((month) => {
-  const index = Number(month.slice(5, 7)) - 1;
-  const label = `${MONTHS_LONG[index] ?? month} ${month.slice(0, 4)}`;
-  return {
-    value: month,
-    label: month === CURRENT_MONTH ? `${label} (berjalan)` : label
-  };
+export const monthOptions = derived(datasetStore, (source) => {
+  const activeMonth = source.meta.periodEnd.slice(0, 7);
+  return [...source.meta.months].reverse().map((month) => {
+    const index = Number(month.slice(5, 7)) - 1;
+    const label = `${MONTHS_LONG[index] ?? month} ${month.slice(0, 4)}`;
+    return {
+      value: month,
+      label: month === activeMonth ? `${label} (berjalan)` : label
+    };
+  });
+});
+
+let previousFull = datasetFullRange(get(datasetStore));
+datasetStore.subscribe((source) => {
+  const nextFull = datasetFullRange(source);
+  const current = get(range);
+  if (current.from === previousFull.from && current.to === previousFull.to) {
+    range.set({ ...nextFull });
+  } else {
+    const from = clampDateFor(source, current.from);
+    const to = clampDateFor(source, current.to);
+    const fixed = from > to ? { from, to: from } : { from, to };
+    if (fixed.from !== current.from || fixed.to !== current.to) range.set(fixed);
+  }
+  previousFull = nextFull;
 });
 
 function persistRange(value: Range) {
@@ -76,11 +101,17 @@ function parseISO(value: string): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
-function clampDate(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return DATA_MIN;
-  if (value < DATA_MIN) return DATA_MIN;
-  if (value > DATA_MAX) return DATA_MAX;
+function clampDateFor(source: Dataset, value: string): string {
+  const min = source.meta.periodStart;
+  const max = source.meta.periodEnd;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return min;
+  if (value < min) return min;
+  if (value > max) return max;
   return value;
+}
+
+function clampDate(value: string): string {
+  return clampDateFor(get(datasetStore), value);
 }
 
 export function setRange(from: string, to: string) {
@@ -102,11 +133,11 @@ export function setTo(value: string) {
 }
 
 export function resetRange() {
-  applyRange({ ...defaultRange });
+  applyRange(datasetFullRange(get(datasetStore)));
 }
 
 export function setFullRange() {
-  applyRange({ ...fullRange });
+  applyRange(datasetFullRange(get(datasetStore)));
 }
 
 export function setMonth(month: string) {
@@ -149,7 +180,9 @@ export function daysInRange(from: string, to: string): number {
   return Math.round(diff / 86_400_000) + 1;
 }
 
-export const availableLabel = formatRange(DATA_MIN, DATA_MAX);
+export const availableLabel = derived(datasetStore, (source) =>
+  formatRange(source.meta.periodStart, source.meta.periodEnd)
+);
 
 export type DashboardMeta = Dataset['meta'] & {
   from: string;
@@ -209,11 +242,11 @@ function topDestinations(
     .slice(0, limit);
 }
 
-export function buildDashboard(from: string, to: string): Dashboard {
-  const safeFrom = clampDate(from);
-  const safeTo = clampDate(to);
-  const months = dataset.meta.months
-    .map((month, index) => ({ month, label: dataset.meta.monthLabels[index] }))
+export function buildDashboard(source: Dataset, from: string, to: string): Dashboard {
+  const safeFrom = clampDateFor(source, from);
+  const safeTo = clampDateFor(source, to);
+  const months = source.meta.months
+    .map((month, index) => ({ month, label: source.meta.monthLabels[index] }))
     .filter(({ month }) => month >= safeFrom.slice(0, 7) && month <= safeTo.slice(0, 7));
 
   const globalMeetingsByMonth = new Map<string, Set<number>>();
@@ -222,7 +255,7 @@ export function buildDashboard(from: string, to: string): Dashboard {
   const allDispositions: Array<{ due: string; status: string }> = [];
   const allTravel: Array<{ d: string; days: number; kind: string; dest: string }> = [];
 
-  const units = baseUnits.map((base) => {
+  const units = source.units.map((base) => {
     const attendance = base.records.attendance
       .filter((record) => inRange(record.d, safeFrom, safeTo))
       .sort((a, b) => b.d.localeCompare(a.d));
@@ -420,12 +453,12 @@ export function buildDashboard(from: string, to: string): Dashboard {
 
   return {
     meta: {
-      ...dataset.meta,
+      ...source.meta,
       from: safeFrom,
       to: safeTo,
       days: daysInRange(safeFrom, safeTo),
-      availableFrom: DATA_MIN,
-      availableTo: DATA_MAX,
+      availableFrom: source.meta.periodStart,
+      availableTo: source.meta.periodEnd,
       periodLabel: formatRange(safeFrom, safeTo),
       meetingCount: uniqueMeetings
     },
@@ -488,4 +521,11 @@ export function buildDashboard(from: string, to: string): Dashboard {
   };
 }
 
-export const dashboard = derived(range, ($range) => buildDashboard($range.from, $range.to));
+export const dashboard = derived(
+  [range, datasetStore],
+  ([$range, $dataset]) => buildDashboard($dataset, $range.from, $range.to)
+);
+
+export const fullDashboard = derived(datasetStore, ($dataset) =>
+  buildDashboard($dataset, $dataset.meta.periodStart, $dataset.meta.periodEnd)
+);

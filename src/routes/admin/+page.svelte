@@ -1,33 +1,39 @@
 <script lang="ts">
   import type { ActionData, PageData } from './$types';
   import { page } from '$app/state';
-  import { dataset } from '#lib/data';
+  import { datasetStore } from '#lib/data';
   import { dateISO, num } from '#lib/format';
   import Icon from '#lib/components/Icon.svelte';
 
   let { data }: { data: PageData } = $props();
   const form = $derived(page.form as ActionData);
-  const audit = dataset.audit;
-  const duplicateCount = audit.duplicates.dispositions.length + audit.duplicates.travel.length;
-  const headChanges = audit.headChanges;
-  const issueCount =
+  const dataset = $derived($datasetStore);
+  const audit = $derived(dataset.audit);
+  const duplicateCount = $derived(
+    audit.duplicates.dispositions.length + audit.duplicates.travel.length
+  );
+  const headChanges = $derived(audit.headChanges);
+  const issueCount = $derived(
     duplicateCount +
-    audit.dateFixes.length +
-    audit.missingNames.length +
-    audit.excludedDispositions.count +
-    headChanges.length;
+      audit.dateFixes.length +
+      audit.missingNames.length +
+      audit.excludedDispositions.count +
+      headChanges.length
+  );
   function joinRows(rows: number[]): string {
     if (rows.length <= 1) return rows.join('');
     return `${rows.slice(0, -1).join(', ')}, dan ${rows[rows.length - 1]}`;
   }
 
-  const duplicateRows = joinRows(
-    [...audit.duplicates.dispositions, ...audit.duplicates.travel]
-      .map((item) => item.row)
-      .sort((a, b) => a - b)
+  const duplicateRows = $derived(
+    joinRows(
+      [...audit.duplicates.dispositions, ...audit.duplicates.travel]
+        .map((item) => item.row)
+        .sort((a, b) => a - b)
+    )
   );
-  const dateRows = joinRows(audit.dateFixes.map((item) => item.row));
-  const missingRows = joinRows(audit.missingNames.map((item) => item.row));
+  const dateRows = $derived(joinRows(audit.dateFixes.map((item) => item.row)));
+  const missingRows = $derived(joinRows(audit.missingNames.map((item) => item.row)));
 </script>
 
 <svelte:head>

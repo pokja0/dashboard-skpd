@@ -57,8 +57,12 @@ hanya dapat membuka menu Perangkat Daerah dan tidak dapat mengakses halaman Admi
 
 ## Data
 
-Data mentah: `data/rekap-tim-staf-sekda.csv`  
-Data olahan: `src/lib/data/rekap.json`
+Dashboard membaca data langsung dari Google Sheet pada setiap request/refresh melalui server
+(`src/lib/server/sheet-data.ts`), lalu mengolahnya di runtime. `data/rekap-tim-staf-sekda.csv`
+dan `src/lib/data/rekap.json` tetap disimpan sebagai cadangan bila Google Sheet gagal diakses.
+
+Data mentah cadangan: `data/rekap-tim-staf-sekda.csv`  
+Data olahan cadangan: `src/lib/data/rekap.json`
 
 Kehadiran dihitung dari status **Hadir Langsung, Diwakili, Dinas Luar, dan Sakit**. Periode dan bulan
 disposisi mengikuti kolom **Tenggat Waktu**. Rincian seluruh status tetap ditampilkan pada halaman
@@ -89,27 +93,18 @@ halaman superadmin.
 Sumber publik:
 `https://docs.google.com/spreadsheets/d/1Ryi-NH8Bb1PB3E0ejlTvf3_YDNzsOb7WL0mY8cSpCvo/edit?gid=874698858`
 
-Tarik data terbaru lalu bangun ulang `rekap.json`:
+Secara default server mengambil ulang CSV dari Google Sheet pada setiap request (tanpa cache
+lintas-request), sehingga refresh halaman menampilkan data terbaru. URL CSV dapat diganti lewat
+environment variable `SHEET_CSV_URL`; isi `SHEET_CACHE_TTL_MS` bila ingin memberi cache
+opsional dalam milidetik.
+
+Pipeline file statis tetap tersedia sebagai cadangan dan arsip:
 
 ```bash
-bun run data:sync
-```
-
-Pantau perubahan setiap 5 menit saat pengembangan:
-
-```bash
-bun run data:watch
-```
-
-Saat `bun run dev` aktif bersama `data:watch`, perubahan `rekap.json` akan dimuat ulang
-oleh Vite. Untuk produksi, jalankan:
-
-```bash
+bun run data:sync      # tarik CSV lalu bangun ulang rekap.json
+bun run data:watch     # pantau perubahan tiap 5 menit saat pengembangan
 bun run data:sync:build
 ```
-
-lalu restart proses `bun run start`. URL CSV dapat diganti lewat environment variable
-`SHEET_CSV_URL`.
 
 ## Deploy ke Vercel
 
@@ -124,13 +119,12 @@ Langkah deploy:
    - `SUPERADMIN_PASSWORD` — wajib diatur
    - `AUTH_SECRET` — wajib diatur, gunakan string acak panjang
 3. Deploy. Vercel akan menjalankan `bun run build`.
-4. Aktifkan GitHub Actions pada repositori. Workflow
-   `.github/workflows/sync-sheet.yml` berjalan setiap 10 menit, menarik data dari Google
-   Sheet, lalu melakukan commit bila ada perubahan. Commit tersebut memicu deploy otomatis
-   Vercel.
+4. Opsional: aktifkan GitHub Actions pada repositori. Workflow
+   `.github/workflows/sync-sheet.yml` berjalan setiap 10 menit untuk memperbarui salinan
+   cadangan `data/rekap-tim-staf-sekda.csv` dan `src/lib/data/rekap.json`.
 
-Dengan cara ini data diperbarui tanpa restart manual, dengan jeda sekitar 5–15 menit
-tergantung jadwal GitHub Actions dan waktu build Vercel.
+Data utama sudah dibaca live dari Google Sheet saat halaman dibuka/di-refresh, jadi tidak
+perlu menunggu jadwal GitHub Actions atau build ulang Vercel.
 
 Catatan Vercel:
 
@@ -138,10 +132,8 @@ Catatan Vercel:
   dibaca dari environment variable.
 - Pembuatan akun pengguna dinonaktifkan di Vercel. Untuk akun pengguna, diperlukan
   database eksternal (misalnya Neon Postgres atau Upstash Redis).
-- CSV mentah ikut dibundel saat build sehingga halaman data mentah dan unduhan CSV tetap
-  berfungsi.
-- Untuk data yang benar-benar real-time tanpa deploy ulang, pipeline perlu dipindahkan ke
-  runtime API dan memakai database untuk akun.
+- CSV mentah dan `rekap.json` ikut dibundel sebagai cadangan; halaman data mentah dan unduhan
+  CSV juga mengambil data live dari Google Sheet.
 
 ## Teknologi
 

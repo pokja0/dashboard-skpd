@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { statusColors, statusLabels, statusOrder, type DashboardUnit } from '#lib/data';
-  import { buildDashboard, fullRange } from '#lib/dashboard';
+  import { fullDashboard } from '#lib/dashboard';
   import { num, pct, decimal, dateISO, truncate } from '#lib/format';
   import Icon from '#lib/components/Icon.svelte';
   import KpiCard from '#lib/components/KpiCard.svelte';
@@ -12,11 +12,11 @@
 
   type Category = 'attendance' | 'disposition' | 'travel' | 'reward';
 
-  const data = buildDashboard(fullRange.from, fullRange.to);
-  const meta = data.meta;
-  const summary = data.summary;
-  const insights = data.insights;
-  const units = data.units;
+  const data = $derived($fullDashboard);
+  const meta = $derived(data.meta);
+  const summary = $derived(data.summary);
+  const insights = $derived(data.insights);
+  const units = $derived(data.units);
   const user = $derived(page.data.user);
 
   let activeCategory = $state<Category>('attendance');

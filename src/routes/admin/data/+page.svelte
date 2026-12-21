@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import Icon from '#lib/components/Icon.svelte';
-  import { dataset } from '#lib/data';
+  import { datasetStore } from '#lib/data';
   import { num } from '#lib/format';
 
   let { data }: { data: PageData } = $props();
+  const dataset = $derived($datasetStore);
 </script>
 
 <svelte:head>

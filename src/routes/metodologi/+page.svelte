@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { availableLabel, buildDashboard, fullRange } from '#lib/dashboard';
+  import { availableLabel, fullDashboard } from '#lib/dashboard';
   import { num, dateISO } from '#lib/format';
 
-  const data = buildDashboard(fullRange.from, fullRange.to);
+  const data = $derived($fullDashboard);
 </script>
 
 <svelte:head>
@@ -48,11 +48,12 @@
 
   <h2>Sumber dan periode</h2>
   <p>
-    Sumber data: <strong>Rekap Tim Staf Sekda</strong>. Periode data:
+    Sumber data: <strong>Rekap Tim Staf Sekda</strong> (dibaca langsung dari Google Sheet
+    setiap kali halaman dimuat ulang). Periode data:
     <strong>{data.meta.periodLabel}</strong>.
   </p>
   <p>
-    Data tersedia dari <strong>{availableLabel}</strong>. Ringkasan memakai seluruh periode data.
+    Data tersedia dari <strong>{$availableLabel}</strong>. Ringkasan memakai seluruh periode data.
     Halaman Daftar dan Detail default-nya juga menampilkan semua bulan, dengan pilihan bulan
     berurutan mundur sampai Januari. Pilih <strong>Rentang khusus</strong> bila perlu menentukan
     tanggal awal dan akhir sendiri.

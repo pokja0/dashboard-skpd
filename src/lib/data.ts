@@ -1,3 +1,4 @@
+import { writable } from 'svelte/store';
 import raw from './data/rekap.json';
 
 export type AttendanceStatus =
@@ -300,9 +301,21 @@ export interface Dataset {
   };
 }
 
-export const dataset = raw as unknown as Dataset;
-export const units = dataset.units;
-export const meetings = dataset.meetings;
+export const fallbackDataset = raw as unknown as Dataset;
+export const datasetStore = writable<Dataset>(fallbackDataset);
+
+let activeDataset = fallbackDataset;
+export function setDataset(next: Dataset): void {
+  if (next && next !== activeDataset) {
+    activeDataset = next;
+    datasetStore.set(next);
+  }
+}
+
+// Kompatibilitas untuk konsumen lama; komponen utama memakai datasetStore.
+export const dataset = fallbackDataset;
+export const units = fallbackDataset.units;
+export const meetings = fallbackDataset.meetings;
 export const unitById = new Map(units.map((unit) => [unit.id, unit]));
 
 export const groupOrder: Unit['group'][] = [

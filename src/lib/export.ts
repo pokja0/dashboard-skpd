@@ -1,6 +1,7 @@
+import { get } from 'svelte/store';
 import type { DashboardMeta } from './dashboard';
 import type { DashboardUnit } from './data';
-import { dataset, statusLabels, statusOrder } from './data';
+import { datasetStore, statusLabels, statusOrder } from './data';
 import { dateISO, decimal, num, pct, titleCase } from './format';
 
 const SOURCE = 'Rekap Tim Staf Sekda';
@@ -15,7 +16,7 @@ function fileStamp(meta: DashboardMeta): string {
 }
 
 function meetingTitle(index: number): string {
-  return dataset.meetings[index]?.title ?? 'Rapat';
+  return get(datasetStore).meetings[index]?.title ?? 'Rapat';
 }
 
 function pdfText(value: string | null | undefined): string {
