@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import Icon from '#lib/components/Icon.svelte';
   import { setDataset } from '#lib/data';
+  import { dateISO } from '#lib/format';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
@@ -120,6 +121,18 @@
 </header>
 
 <main id="main">
+  {#if data.dataset?.meta?.live === false}
+    <div class="wrap" style="padding-top:0.8rem">
+      <div class="callout danger" role="alert">
+        <Icon name="alert" size={17} />
+        <span>
+          Google Sheet gagal diakses. Dashboard menampilkan data cadangan terakhir
+          (diperbarui {dateISO(data.dataset.meta.generatedAt)}). Muat ulang halaman untuk
+          mencoba mengambil data live kembali.
+        </span>
+      </div>
+    </div>
+  {/if}
   {@render children()}
 </main>
 

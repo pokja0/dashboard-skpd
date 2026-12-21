@@ -1071,7 +1071,8 @@ function buildDatasetFromCsv(csvText: string): Dataset {
       months,
       monthLabels,
       unitCount: units.length,
-      meetingCount: meetings.size
+      meetingCount: meetings.size,
+      live: true
     },
     summary: {
       attendance: {
@@ -1191,7 +1192,14 @@ export async function loadDataset(): Promise<Dataset> {
     } catch (error) {
       console.error('[sheet-data] Gagal membaca Google Sheet, memakai rekap.json cadangan:', error);
       const fallback = getFallbackDataset();
-      return fallback;
+      const dataset: Dataset = {
+        ...fallback,
+        meta: {
+          ...fallback.meta,
+          live: false
+        }
+      };
+      return dataset;
     } finally {
       inFlight = null;
     }

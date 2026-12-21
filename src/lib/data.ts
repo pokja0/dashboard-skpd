@@ -237,6 +237,8 @@ export interface Dataset {
     monthLabels: string[];
     unitCount: number;
     meetingCount: number;
+    /** true = berhasil dibaca langsung dari Google Sheet; false = memakai cadangan rekap.json. */
+    live?: boolean;
   };
   summary: {
     attendance: {
