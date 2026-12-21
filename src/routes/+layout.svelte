@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import Icon from '#lib/components/Icon.svelte';
   import { setDataset } from '#lib/data';
-  import { dateISO } from '#lib/format';
+  import { dateISO, dateTimeWita } from '#lib/format';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
@@ -121,14 +121,25 @@
 </header>
 
 <main id="main">
-  {#if data.dataset?.meta?.live === false}
+  {#if data.dataset?.meta?.live === true}
     <div class="wrap" style="padding-top:0.8rem">
-      <div class="callout danger" role="alert">
+      <div class="callout success" style="padding:0.6rem 0.8rem" role="status">
+        <Icon name="check-circle" size={17} />
+        <span>
+          Google Sheet berhasil diakses. Data ditampilkan per
+          <strong>{dateTimeWita(data.dataset.meta.fetchedAt)}</strong>.
+        </span>
+      </div>
+    </div>
+  {:else if data.dataset?.meta?.live === false}
+    <div class="wrap" style="padding-top:0.8rem">
+      <div class="callout danger" style="padding:0.6rem 0.8rem" role="alert">
         <Icon name="alert" size={17} />
         <span>
-          Google Sheet gagal diakses. Dashboard menampilkan data cadangan terakhir
-          (diperbarui {dateISO(data.dataset.meta.generatedAt)}). Muat ulang halaman untuk
-          mencoba mengambil data live kembali.
+          Google Sheet gagal diakses pada <strong>{dateTimeWita(data.dataset.meta.fetchedAt)}</strong>.
+          Dashboard menampilkan data cadangan terakhir (diperbarui
+          {dateISO(data.dataset.meta.generatedAt)}). Muat ulang halaman untuk mencoba mengambil
+          data live kembali.
         </span>
       </div>
     </div>

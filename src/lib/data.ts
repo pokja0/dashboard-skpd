@@ -239,6 +239,8 @@ export interface Dataset {
     meetingCount: number;
     /** true = berhasil dibaca langsung dari Google Sheet; false = memakai cadangan rekap.json. */
     live?: boolean;
+    /** Waktu pengambilan data dari Google Sheet (ISO 8601). */
+    fetchedAt?: string;
   };
   summary: {
     attendance: {

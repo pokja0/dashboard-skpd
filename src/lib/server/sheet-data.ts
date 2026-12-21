@@ -1057,6 +1057,7 @@ function buildDatasetFromCsv(csvText: string): Dataset {
   const topAtt = [...units]
     .sort((a, b) => b.attendance.present - a.attendance.present || a.short.localeCompare(b.short))
     .slice(0, 5);
+  const fetchedAt = new Date().toISOString();
 
   return {
     meta: {
@@ -1065,7 +1066,8 @@ function buildDatasetFromCsv(csvText: string): Dataset {
       periodLabel,
       periodStart: iso(periodStart),
       periodEnd: iso(periodEnd),
-      generatedAt: new Date().toISOString().slice(0, 10),
+      generatedAt: fetchedAt.slice(0, 10),
+      fetchedAt,
       source: 'Rekap Tim Staf Sekda',
       sourceUrl: SOURCE_URL,
       months,
@@ -1196,7 +1198,8 @@ export async function loadDataset(): Promise<Dataset> {
         ...fallback,
         meta: {
           ...fallback.meta,
-          live: false
+          live: false,
+          fetchedAt: new Date().toISOString()
         }
       };
       return dataset;
